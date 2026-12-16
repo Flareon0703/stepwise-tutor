@@ -1,0 +1,87 @@
+{
+  "name": "stepwise-tutor",
+  "productName": "StepWise",
+  "version": "1.0.0",
+  "description": "A Windows desktop tutor that turns maths and science problems into guided, interactive steps.",
+  "author": "Flareon0703",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "concurrently -k -n web,app -c cyan,magenta \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .\"",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.cjs",
+    "build": "npm run typecheck && vite build",
+    "icon": "node scripts/make-icon.mjs",
+    "dist": "npm run build && electron-builder --win nsis portable --x64",
+    "dist:dir": "npm run build && electron-builder --win --dir --x64"
+  },
+  "build": {
+    "appId": "com.stepwise.tutor",
+    "productName": "StepWise",
+    "copyright": "Copyright © 2026 Flareon0703",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "shared/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "StepWise",
+      "uninstallDisplayName": "StepWise Tutor",
+      "artifactName": "StepWise-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "StepWise-${version}-portable.${ext}"
+    }
+  },
+  "dependencies": {
+    "mathjs": "^15.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "electron": "^45.8.0",
+    "electron-builder": "^26.18.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "wait-on": "^9.5.1"
+  }
+}

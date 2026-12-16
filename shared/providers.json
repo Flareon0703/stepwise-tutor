@@ -1,0 +1,72 @@
+[
+  {
+    "id": "openrouter",
+    "name": "OpenRouter",
+    "kind": "openai",
+    "baseUrl": "https://openrouter.ai/api/v1",
+    "defaultModel": "google/gemini-2.5-flash",
+    "keyOptional": false,
+    "tagline": "One key for many vision models",
+    "placeholder": "sk-or-v1-..."
+  },
+  {
+    "id": "openai",
+    "name": "OpenAI",
+    "kind": "openai",
+    "baseUrl": "https://api.openai.com/v1",
+    "defaultModel": "gpt-5.4-mini",
+    "keyOptional": false,
+    "tagline": "GPT models with image input",
+    "placeholder": "sk-..."
+  },
+  {
+    "id": "anthropic",
+    "name": "Anthropic",
+    "kind": "anthropic",
+    "baseUrl": "https://api.anthropic.com/v1",
+    "defaultModel": "claude-haiku-5-5",
+    "keyOptional": false,
+    "tagline": "Claude models with image input",
+    "placeholder": "sk-ant-..."
+  },
+  {
+    "id": "gemini",
+    "name": "Google Gemini",
+    "kind": "gemini",
+    "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
+    "defaultModel": "gemini-3.8-flash",
+    "keyOptional": false,
+    "tagline": "Gemini models with image input",
+    "placeholder": "AIza..."
+  },
+  {
+    "id": "groq",
+    "name": "Groq",
+    "kind": "openai",
+    "baseUrl": "https://api.groq.com/openai/v1",
+    "defaultModel": "qwen/qwen3.8-27b",
+    "keyOptional": false,
+    "tagline": "Fast open models with vision",
+    "placeholder": "gsk_..."
+  },
+  {
+    "id": "ollama",
+    "name": "Ollama (local)",
+    "kind": "openai",
+    "baseUrl": "http://localhost:11434/v1",
+    "defaultModel": "gemma3:4b",
+    "keyOptional": true,
+    "tagline": "Private models on this PC",
+    "placeholder": "Not needed for local Ollama"
+  },
+  {
+    "id": "custom",
+    "name": "Custom endpoint",
+    "kind": "openai",
+    "baseUrl": "",
+    "defaultModel": "",
+    "keyOptional": true,
+    "tagline": "Any OpenAI-compatible API",
+    "placeholder": "Key, if your endpoint needs one"
+  }
+]
