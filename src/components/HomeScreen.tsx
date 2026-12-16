@@ -3,7 +3,7 @@ import type { ChangeEvent, DragEvent, KeyboardEvent } from 'react';
 import { EXAMPLES } from '../lib/examples';
 import { errorMessage } from '../lib/errors';
 import { prepareImage, type PreparedImage } from '../lib/image';
-import { LEVEL_LABELS, SUBJECT_LABELS } from '../lib/labels';
+import { DEFAULT_LEVEL, LEVEL_LABELS, LEVEL_OPTIONS, SUBJECT_LABELS } from '../lib/labels';
 import type { GenerateInput, Level, PublicSettings, Subject } from '../types';
 import {
   IconAlert,
@@ -44,8 +44,6 @@ const SUBJECT_OPTIONS: { id: Subject; label: string }[] = [
   { id: 'chemistry', label: 'Chemistry' },
   { id: 'science', label: 'Other science' },
 ];
-
-const LEVEL_OPTIONS: Level[] = ['middle', 'high', 'intro'];
 
 const GENERATING_TIPS = [
   'Reading the problem carefully — numbers, units, and what is being asked.',
@@ -109,7 +107,7 @@ export function HomeScreen({ settings, onOpenSettings, onGenerate }: HomeScreenP
   const [text, setText] = useState('');
   const [image, setImage] = useState<PreparedImage | null>(null);
   const [subject, setSubject] = useState<Subject>('maths');
-  const [level, setLevel] = useState<Level>('high');
+  const [level, setLevel] = useState<Level>(DEFAULT_LEVEL);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [loading, setLoading] = useState(false);
   const [dragOver, setDragOver] = useState(false);

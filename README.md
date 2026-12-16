@@ -12,6 +12,7 @@
 - **You work through each step.** Type a number, expression, equation, short phrase, or pick from choices. StepWise checks your answer locally and explains the step once it is correct.
 - **Hints when you need them.** Open a hint for a nudge. If you are still stuck, **Show me how** walks through one step. You can also move on and try that step again later.
 - **Text or image input.** Paste a problem, import a `.txt` file, or upload a photo or screenshot (drag and drop and `Ctrl + V` work too).
+- **UK school levels.** Choose Primary (KS2), Secondary (KS3), GCSE / National 5, A-Level / Highers, or University. The tutor uses UK English spelling, metric units, and `£` for money.
 - **Bring your own AI key.** Use OpenRouter, OpenAI, Anthropic, Google Gemini, Groq, a local Ollama model, or any OpenAI-compatible endpoint.
 - **Private by design.** There is no StepWise server. Requests go from this PC to the provider you choose. Saved API keys are encrypted with Windows Data Protection.
 
@@ -25,8 +26,8 @@ Go to the [Releases page](https://github.com/Flareon0703/stepwise-tutor/releases
 
 | File | Use it when |
 | --- | --- |
-| `StepWise-Setup-1.0.0.exe` | You want a normal installer with Start Menu and desktop shortcuts. |
-| `StepWise-1.0.0-portable.exe` | You want to run StepWise without installing it. |
+| `StepWise-Setup-1.0.1.exe` | You want a normal installer with Start Menu and desktop shortcuts. |
+| `StepWise-1.0.1-portable.exe` | You want to run StepWise without installing it. |
 
 StepWise needs Windows 10 or Windows 11 (64-bit). The build is not code-signed, so Windows SmartScreen may show a warning the first time. Choose **More info → Run anyway** only if you downloaded the file from this repository's Releases page.
 

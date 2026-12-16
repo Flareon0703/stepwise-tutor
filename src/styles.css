@@ -648,7 +648,7 @@ img {
 
 .field-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 132px;
+  grid-template-columns: minmax(0, 1fr) 172px;
   gap: 14px;
   align-items: end;
   margin-top: 17px;

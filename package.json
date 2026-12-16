@@ -1,7 +1,7 @@
 {
   "name": "stepwise-tutor",
   "productName": "StepWise",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A Windows desktop tutor that turns maths and science problems into guided, interactive steps.",
   "author": "Flareon0703",
   "private": true,

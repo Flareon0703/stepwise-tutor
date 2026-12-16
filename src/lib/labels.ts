@@ -8,7 +8,12 @@ export const SUBJECT_LABELS: Record<Subject, string> = {
 };
 
 export const LEVEL_LABELS: Record<Level, string> = {
-  middle: 'Middle school',
-  high: 'High school',
-  intro: 'Intro college',
+  primary: 'Primary (KS2)',
+  ks3: 'Secondary (KS3)',
+  gcse: 'GCSE / National 5',
+  alevel: 'A-Level / Highers',
+  university: 'University',
 };
+
+export const LEVEL_OPTIONS = Object.keys(LEVEL_LABELS) as Level[];
+export const DEFAULT_LEVEL: Level = 'gcse';

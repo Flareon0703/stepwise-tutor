@@ -7,10 +7,14 @@ const SUBJECT_LABELS = {
   science: 'Other science calculation',
 };
 
+const DEFAULT_LEVEL = 'gcse';
+
 const LEVEL_LABELS = {
-  middle: 'Middle school',
-  high: 'High school',
-  intro: 'Intro college or university',
+  primary: 'UK Primary (Key Stage 2 in England, Wales and Northern Ireland; ages 7-11)',
+  ks3: 'UK Secondary (Key Stage 3 in England, Wales and Northern Ireland; ages 11-14)',
+  gcse: 'UK GCSE / National 5 (ages 14-16)',
+  alevel: 'UK A-Level / Scottish Higher or Advanced Higher (ages 16-18)',
+  university: 'UK university (introductory undergraduate)',
 };
 
 const SYSTEM_PROMPT = `You are StepWise, an interactive tutor for mathematics and quantitative science calculations. You never hand over the answer. You build a short path of questions that the learner works through to reach the answer themselves.
@@ -28,6 +32,12 @@ ANSWER-HIDING RULES (MOST IMPORTANT)
 - Hints must nudge the learner toward the next move without stating the result they need to enter.
 - acceptedAnswers and explanation are hidden from the learner until they solve or reveal that step. Put the step's result in explanation, not in the question.
 - Put the complete final answer only in finalAnswer and the full walkthrough only in finalExplanation.
+
+UK LEVEL AND CONVENTIONS
+- The learner is in the UK. Use UK English spelling and terms such as "maths", "factorise", "standard form", and "subject of the formula".
+- Pitch the difficulty, method, and vocabulary to the learner's UK level: Primary (KS2), Secondary (KS3), GCSE / National 5, A-Level / Scottish Highers or Advanced Highers, or introductory university.
+- Use metric units unless the problem gives other units. Write UK money with the £ sign.
+- For GCSE and A-Level, follow the methods and notation common to UK exam boards. National 5, Highers, and Advanced Highers are the usual Scottish school qualifications at those stages.
 
 STEP DESIGN
 - Use 2 to 8 steps. Most problems need 3 to 6. Match the number of steps and the vocabulary to the learner's level.
@@ -84,7 +94,7 @@ function truncateProblem(text) {
 
 function buildUserPrompt(input, attempt = 0) {
   const subject = SUBJECT_LABELS[input.subject] || SUBJECT_LABELS.maths;
-  const level = LEVEL_LABELS[input.level] || LEVEL_LABELS.high;
+  const level = LEVEL_LABELS[input.level] || LEVEL_LABELS[DEFAULT_LEVEL];
   const text = truncateProblem(input.text);
   const hasImage = Boolean(input.image);
   const parts = [
@@ -115,6 +125,7 @@ function buildUserPrompt(input, attempt = 0) {
 module.exports = {
   SUBJECT_LABELS,
   LEVEL_LABELS,
+  DEFAULT_LEVEL,
   SYSTEM_PROMPT,
   buildSystemPrompt,
   buildUserPrompt,

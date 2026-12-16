@@ -2,12 +2,12 @@
 
 const crypto = require('node:crypto');
 const { callModel, getPreset, parseImage } = require('./providers.cjs');
-const { buildSystemPrompt, buildUserPrompt } = require('./prompts.cjs');
+const { LEVEL_LABELS, DEFAULT_LEVEL, buildSystemPrompt, buildUserPrompt } = require('./prompts.cjs');
 const { PlanFormatError, extractJson, normalizePlan, toPublicPlan } = require('./plan.cjs');
 const { checkAnswer } = require('./grader.cjs');
 
 const SUBJECTS = new Set(['maths', 'physics', 'chemistry', 'science']);
-const LEVELS = new Set(['middle', 'high', 'intro']);
+const LEVELS = new Set(Object.keys(LEVEL_LABELS));
 const SESSION_TTL_MS = 2 * 60 * 60 * 1000;
 const MAX_SESSIONS = 30;
 const UNUSABLE_PLAN_MESSAGE =
@@ -17,7 +17,7 @@ function validateGenerateInput(input) {
   if (!input || typeof input !== 'object') throw new Error('Add a problem first.');
 
   const subject = SUBJECTS.has(input.subject) ? input.subject : 'maths';
-  const level = LEVELS.has(input.level) ? input.level : 'high';
+  const level = LEVELS.has(input.level) ? input.level : DEFAULT_LEVEL;
   const text = String(input.text ?? '').replace(/\0/g, '').trim();
   if (text.length > 6000) throw new Error('That problem is too long. Shorten it to 6,000 characters.');
 

@@ -29,7 +29,7 @@ export interface PublicSettings {
 }
 
 export type Subject = 'maths' | 'physics' | 'chemistry' | 'science';
-export type Level = 'middle' | 'high' | 'intro';
+export type Level = 'primary' | 'ks3' | 'gcse' | 'alevel' | 'university';
 export type AnswerKind = 'number' | 'expression' | 'text' | 'choice';
 
 export interface PublicStep {

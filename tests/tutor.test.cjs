@@ -2,7 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { TutorService, UNUSABLE_PLAN_MESSAGE } = require('../electron/tutor.cjs');
+const { TutorService, validateGenerateInput, UNUSABLE_PLAN_MESSAGE } = require('../electron/tutor.cjs');
+const { LEVEL_LABELS } = require('../electron/prompts.cjs');
 
 const RUNTIME_CONFIG = {
   presetId: 'custom',
@@ -64,7 +65,7 @@ function makePlanRaw() {
   };
 }
 
-const QUESTION = { subject: 'maths', level: 'high', text: 'Solve 3(x - 4) + 5 = 2x + 9', image: null };
+const QUESTION = { subject: 'maths', level: 'gcse', text: 'Solve 3(x - 4) + 5 = 2x + 9', image: null };
 
 test('generate returns a sanitised plan and hides every answer', async () => {
   const calls = [];
@@ -94,9 +95,10 @@ test('generate returns a sanitised plan and hides every answer', async () => {
   assert.equal(calls[0].image, null);
   assert.equal(calls[0].jsonMode, true);
   assert.match(calls[0].userText, /Mathematics/);
-  assert.match(calls[0].userText, /High school/);
+  assert.match(calls[0].userText, /UK GCSE \/ National 5/);
   assert.match(calls[0].userText, /Solve 3\(x - 4\)/);
   assert.match(calls[0].system, /Never give the final answer/);
+  assert.match(calls[0].system, /UK English/);
 });
 
 test('generate retries once when the model returns unusable output', async () => {
@@ -155,30 +157,56 @@ test('provider errors are not retried and pass through unchanged', async () => {
   assert.equal(calls, 1);
 });
 
-test('input validation covers text, image, length and level', async () => {
+test('input validation covers text, image, length and UK levels', async () => {
   let imageSeen = null;
+  let lastUserText = '';
   const tutor = new TutorService({
     store: makeStore(),
     callModelImpl: async (params) => {
       imageSeen = params.image;
+      lastUserText = params.userText;
       return JSON.stringify(makePlanRaw());
     },
   });
 
-  await assert.rejects(tutor.generate({ subject: 'maths', level: 'high', text: '' }), /Add a problem first/);
-  await assert.rejects(tutor.generate({ subject: 'maths', level: 'high', text: 'x' }), /a bit more of the problem/);
-  await assert.rejects(tutor.generate({ subject: 'maths', level: 'high', text: 'x'.repeat(6001) }), /too long/);
+  await assert.rejects(tutor.generate({ subject: 'maths', level: 'gcse', text: '' }), /Add a problem first/);
+  await assert.rejects(tutor.generate({ subject: 'maths', level: 'gcse', text: 'x' }), /a bit more of the problem/);
+  await assert.rejects(tutor.generate({ subject: 'maths', level: 'gcse', text: 'x'.repeat(6001) }), /too long/);
   await assert.rejects(
-    tutor.generate({ subject: 'maths', level: 'high', text: 'x=1', image: { dataUrl: 'data:text/plain;base64,aGVsbG8=' } }),
+    tutor.generate({ subject: 'maths', level: 'gcse', text: 'x=1', image: { dataUrl: 'data:text/plain;base64,aGVsbG8=' } }),
     /not a supported/,
   );
 
   const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-  const result = await tutor.generate({ subject: 'physics', level: 'intro', text: '', image: { dataUrl: image } });
+  const result = await tutor.generate({ subject: 'physics', level: 'university', text: '', image: { dataUrl: image } });
   assert.equal(result.status, 'ok');
   assert.equal(imageSeen, image);
+  assert.match(lastUserText, /Physics/);
+  assert.match(lastUserText, /UK university \(introductory undergraduate\)/);
+
+  // Unknown values and old level names fall back to GCSE.
   await tutor.generate({ subject: 'not-a-subject', level: 'not-a-level', text: 'Solve 2x = 6' });
   assert.equal(result.status, 'ok');
+  assert.match(lastUserText, /Mathematics/);
+  assert.match(lastUserText, /UK GCSE \/ National 5/);
+});
+
+test('every UK level passes validation and reaches the prompt', async () => {
+  const seen = [];
+  const tutor = new TutorService({
+    store: makeStore(),
+    callModelImpl: async (params) => {
+      seen.push(params.userText);
+      return JSON.stringify(makePlanRaw());
+    },
+  });
+
+  for (const [level, label] of Object.entries(LEVEL_LABELS)) {
+    assert.equal(validateGenerateInput({ subject: 'maths', level, text: 'Solve 2x = 6' }).level, level);
+    await tutor.generate({ subject: 'maths', level, text: 'Solve 2x = 6' });
+    assert.ok(seen.at(-1).includes(`Learner level: ${label}`), `prompt is missing the ${level} label`);
+  }
+  assert.equal(validateGenerateInput({ subject: 'maths', level: 'high', text: 'Solve 2x = 6' }).level, 'gcse');
 });
 
 test('steps are graded locally, can be revealed, and unlock the final answer only at the end', async () => {
