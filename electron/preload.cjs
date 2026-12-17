@@ -20,4 +20,13 @@ contextBridge.exposeInMainWorld('stepwise', {
   revealStep: (input) => invoke('tutor:revealStep', input),
   finish: (planId) => invoke('tutor:finish', { planId }),
   discard: (planId) => invoke('tutor:discard', { planId }),
+  getUpdateState: () => invoke('updates:get'),
+  checkForUpdates: () => invoke('updates:check'),
+  installUpdate: () => invoke('updates:install'),
+  onUpdateState: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, state) => callback(state);
+    ipcRenderer.on('updates:state', listener);
+    return () => ipcRenderer.removeListener('updates:state', listener);
+  },
 });

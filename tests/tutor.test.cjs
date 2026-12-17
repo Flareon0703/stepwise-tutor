@@ -2,7 +2,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { TutorService, validateGenerateInput, UNUSABLE_PLAN_MESSAGE } = require('../electron/tutor.cjs');
+const {
+  TutorService,
+  validateGenerateInput,
+  UNUSABLE_PLAN_MESSAGE,
+  ECHOED_ANSWER_MESSAGE,
+} = require('../electron/tutor.cjs');
 const { LEVEL_LABELS } = require('../electron/prompts.cjs');
 
 const RUNTIME_CONFIG = {
@@ -20,7 +25,7 @@ function makeStore(overrides = {}) {
   };
 }
 
-function makePlanRaw() {
+function makePlanRaw(overrides = {}) {
   return {
     status: 'ok',
     title: 'Solve a linear equation',
@@ -62,6 +67,7 @@ function makePlanRaw() {
     ],
     finalAnswer: 'x = 16',
     finalExplanation: '3(x - 4) + 5 = 2x + 9 becomes x - 7 = 9, so x = 16.',
+    ...overrides,
   };
 }
 
@@ -115,6 +121,59 @@ test('generate retries once when the model returns unusable output', async () =>
   assert.equal(calls.length, 2);
   assert.doesNotMatch(calls[0].userText, /previous reply was not accepted/);
   assert.match(calls[1].userText, /previous reply was not accepted/);
+});
+
+test('an echoed final answer is rejected and retried with a correction', async () => {
+  const echoed = makePlanRaw({
+    title: 'Factorise the expression',
+    problemSummary: 'Factorise (x + 2)(x - 2).',
+    given: ['Expression: (x + 2)(x - 2)'],
+    goal: 'Write the expression in fully factorised form.',
+    finalAnswer: '(x + 2)(x - 2)',
+    finalExplanation: 'The expression is already factorised.',
+  });
+  const calls = [];
+  const tutor = new TutorService({
+    store: makeStore(),
+    callModelImpl: async (params) => {
+      calls.push(params.userText);
+      if (calls.length === 1) return JSON.stringify(echoed);
+      return JSON.stringify({
+        status: 'unsupported',
+        unsupportedReason: '(x + 2)(x - 2) is already factorised. Did you mean to expand it?',
+      });
+    },
+  });
+
+  const result = await tutor.generate({ ...QUESTION, text: 'factorise (x+2)(x−2)' });
+  assert.equal(result.status, 'unsupported');
+  assert.match(result.reason, /already factorised/);
+  assert.equal(calls.length, 2);
+  assert.doesNotMatch(calls[0], /finalAnswer repeated the original problem/);
+  assert.match(calls[1], /finalAnswer repeated the original problem/);
+});
+
+test('generate fails clearly when the model still sends the problem as the answer', async () => {
+  const echoed = makePlanRaw({ finalAnswer: 'Solve 3(x - 4) + 5 = 2x + 9' });
+  let calls = 0;
+  const tutor = new TutorService({
+    store: makeStore(),
+    callModelImpl: async () => {
+      calls += 1;
+      return JSON.stringify(echoed);
+    },
+  });
+  await assert.rejects(tutor.generate(QUESTION), (error) => error.message === ECHOED_ANSWER_MESSAGE);
+  assert.equal(calls, 2);
+});
+
+test('a valid plan is never flagged when the answer is not the question', async () => {
+  const tutor = new TutorService({
+    store: makeStore(),
+    callModelImpl: async () => JSON.stringify(makePlanRaw()),
+  });
+  const result = await tutor.generate(QUESTION);
+  assert.equal(result.status, 'ok');
 });
 
 test('generate reports a friendly error when both attempts are unusable', async () => {

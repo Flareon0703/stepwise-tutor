@@ -2,7 +2,13 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PlanFormatError, extractJson, normalizePlan, toPublicPlan } = require('../electron/plan.cjs');
+const {
+  PlanFormatError,
+  extractJson,
+  normalizePlan,
+  toPublicPlan,
+  finalAnswerEchoesProblem,
+} = require('../electron/plan.cjs');
 
 function makeRaw(overrides = {}) {
   return {
@@ -56,6 +62,32 @@ test('normalizePlan accepts a valid plan and fills defaults', () => {
   assert.deepEqual(result.plan.steps[0].acceptedAnswers, ['x - 7 = 9', 'x-7=9']);
   assert.equal(result.plan.steps[1].id, 2);
   assert.equal(result.plan.finalAnswer, 'x = 16');
+});
+
+test('finalAnswerEchoesProblem catches answers copied from the question', () => {
+  assert.equal(finalAnswerEchoesProblem('factorise (x+2)(x−2)', '(x + 2)(x - 2)'), true);
+  assert.equal(finalAnswerEchoesProblem('Factorise: (x + 2)(x - 2)', '(x+2)(x-2)'), true);
+  assert.equal(finalAnswerEchoesProblem('Expand and simplify (x+1)(x-1)', '(x + 1)(x - 1)'), true);
+  assert.equal(finalAnswerEchoesProblem('Solve 2x = 10', '2x = 10'), true);
+  assert.equal(finalAnswerEchoesProblem('Factorise 6x + 9', '3(2x + 3)', ['Expression: 6x + 9']), false);
+  assert.equal(finalAnswerEchoesProblem('Factorise 6x + 9', '3(2x + 3)', ['6x + 9']), false);
+  assert.equal(finalAnswerEchoesProblem('Round 3.14159 to 2 decimal places', '3.14'), false);
+  assert.equal(finalAnswerEchoesProblem('Solve 3(x - 4) + 5 = 2x + 9', 'x = 16'), false);
+  assert.equal(finalAnswerEchoesProblem('Expand (x+2)(x-2)', 'x² - 4'), false);
+  assert.equal(finalAnswerEchoesProblem('factorise (x+2)(x−2)', 'Answer: (x + 2)(x - 2)'), true);
+  assert.equal(finalAnswerEchoesProblem('factorise (x+2)(x−2)', 'Final answer: (x + 2)(x - 2)'), true);
+  assert.equal(finalAnswerEchoesProblem('factorise (x+2)(x−2)', 'Result: (x + 2)(x - 2)'), true);
+  assert.equal(finalAnswerEchoesProblem('factorise (x+2)(x−2)', 'Already factorised: (x + 2)(x - 2)'), true);
+  assert.equal(finalAnswerEchoesProblem('factorise (x+2)(x−2)', 'y = (x + 2)(x - 2)'), true);
+  assert.equal(finalAnswerEchoesProblem('Make x the subject of y = 2x + 1', 'x = (y - 1)/2'), false);
+  assert.equal(finalAnswerEchoesProblem('Expand (x+2)(x-2)', 'y = x² - 4'), false);
+  assert.equal(finalAnswerEchoesProblem('What is 2 + 2?', '4'), false);
+  assert.equal(finalAnswerEchoesProblem('', ''), false);
+  assert.equal(finalAnswerEchoesProblem('Find x', '   '), false);
+  // A given fact that is not the final answer must not be flagged.
+  assert.equal(finalAnswerEchoesProblem('A car travels 120 km in 2 h. Find its speed.', '60 km/h', ['Distance: 120 km', 'Time: 2 h']), false);
+  // The original problem cannot come back as the final answer, even inside a given list.
+  assert.equal(finalAnswerEchoesProblem('', '(x + 2)(x - 2)', ['Expression: (x + 2)(x - 2)']), true);
 });
 
 test('normalizePlan returns an unsupported marker', () => {

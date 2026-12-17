@@ -241,7 +241,7 @@ export function HomeScreen({ settings, onOpenSettings, onGenerate }: HomeScreenP
       if (outcome.status === 'started') return;
       setLoading(false);
       if (outcome.status === 'unsupported') {
-        setNotice({ kind: 'unsupported', title: 'This is outside StepWise’s scope', message: outcome.reason });
+        setNotice({ kind: 'unsupported', title: 'StepWise could not make steps for this', message: outcome.reason });
       } else {
         setNotice({ kind: 'error', title: 'The steps did not come back', message: outcome.reason });
       }

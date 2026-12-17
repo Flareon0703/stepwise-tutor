@@ -3,8 +3,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { app, BrowserWindow, ipcMain, Menu, session } = require('electron');
+const { autoUpdater } = require('electron-updater');
 const { SettingsStore } = require('./store.cjs');
 const { TutorService } = require('./tutor.cjs');
+const { UpdateController } = require('./updater.cjs');
 
 const APP_ID = 'com.stepwise.tutor';
 const isDev = !app.isPackaged && Boolean(process.env.VITE_DEV_SERVER_URL);
@@ -39,6 +41,11 @@ app.setAppUserModelId(APP_ID);
 const hasLock = app.requestSingleInstanceLock();
 let mainWindow = null;
 
+function broadcastUpdateState(state) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send('updates:state', state);
+}
+
 if (!hasLock) {
   app.quit();
 } else {
@@ -64,7 +71,7 @@ function installSecurity() {
   });
 }
 
-function registerIpc(store, tutor) {
+function registerIpc(store, tutor, updates) {
   const handle = (channel, handler) => {
     ipcMain.handle(channel, async (_event, payload) => {
       try {
@@ -89,6 +96,9 @@ function registerIpc(store, tutor) {
   handle('tutor:revealStep', (payload) => tutor.revealStep(payload));
   handle('tutor:finish', (payload) => tutor.finish(payload));
   handle('tutor:discard', (payload) => tutor.discard(payload));
+  handle('updates:get', () => updates.getState());
+  handle('updates:check', () => updates.checkForUpdates({ manual: true }));
+  handle('updates:install', () => updates.quitAndInstall());
 }
 
 function createWindow() {
@@ -143,8 +153,16 @@ function start() {
     safeStorage: require('electron').safeStorage,
   });
   const tutor = new TutorService({ store });
-  registerIpc(store, tutor);
+  const updates = new UpdateController({
+    app,
+    autoUpdater,
+    isDev: !app.isPackaged,
+    isPortable: Boolean(process.env.PORTABLE_EXECUTABLE_DIR || process.env.PORTABLE_EXECUTABLE_FILE),
+    onState: broadcastUpdateState,
+  });
+  registerIpc(store, tutor, updates);
   createWindow();
+  updates.start();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

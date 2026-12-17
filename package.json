@@ -1,7 +1,7 @@
 {
   "name": "stepwise-tutor",
   "productName": "StepWise",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A Windows desktop tutor that turns maths and science problems into guided, interactive steps.",
   "author": "Flareon0703",
   "private": true,
@@ -13,7 +13,7 @@
     "test": "node --test tests/*.test.cjs",
     "build": "npm run typecheck && vite build",
     "icon": "node scripts/make-icon.mjs",
-    "dist": "npm run build && electron-builder --win nsis portable --x64",
+    "dist": "npm run build && electron-builder --win nsis portable --x64 --publish never",
     "dist:dir": "npm run build && electron-builder --win --dir --x64"
   },
   "build": {
@@ -31,6 +31,13 @@
       "package.json"
     ],
     "asar": true,
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Flareon0703",
+        "repo": "stepwise-tutor"
+      }
+    ],
     "win": {
       "icon": "build/icon.ico",
       "target": [
@@ -63,6 +70,7 @@
     }
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "mathjs": "^15.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

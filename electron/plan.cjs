@@ -71,6 +71,52 @@ function compact(value) {
   return asText(value).toLowerCase().replace(/\s+/g, '');
 }
 
+const { normalizeText } = require('./grader.cjs');
+
+const INSTRUCTION_WORDS = new Set([
+  'a', 'already', 'an', 'and', 'answer', 'are', 'as', 'below', 'by', 'calculate', 'can', 'change',
+  'check', 'complete', 'completely', 'compute', 'convert', 'correctly', 'could', 'determine',
+  'differentiate', 'divide', 'down', 'equation', 'evaluate', 'expand', 'expanded', 'expression',
+  'factorise', 'factorised', 'factorize', 'factorized', 'final', 'find', 'following', 'for', 'form',
+  'fraction', 'fully', 'further', 'give', 'help', 'in', 'integrate', 'into', 'is', 'it', 'its', 'kindly',
+  'me', 'multiply', 'of', 'out', 'please', 'problem', 'prove', 'question', 'result', 'round', 'show',
+  'simplified', 'simplify', 'so', 'solve', 'state', 'that', 'the', 'then', 'these', 'this', 'to', 'value',
+  'what', "what's", 'whats', 'work', 'write', 'you',
+]);
+
+// Reduce a maths statement to its bare symbols so a restated problem can be spotted.
+function bareMaths(value) {
+  return normalizeText(value)
+    .split(/\s+/)
+    .filter((word) => {
+      const key = word.replace(/[^a-z0-9']/g, '');
+      return key.length === 0 || !INSTRUCTION_WORDS.has(key);
+    })
+    .join('')
+    .replace(/[.,;:!?]+$/g, '');
+}
+
+function answerForms(finalAnswer) {
+  const whole = bareMaths(finalAnswer);
+  const forms = new Set(whole ? [whole] : []);
+  // "y = (x + 2)(x - 2)" is still an echo when the right side is the question.
+  const assignment = /^[a-z](?:\([a-z]\))?=(.+)$/.exec(whole);
+  if (assignment) forms.add(assignment[1]);
+  return [...forms].filter((form) => form && /[0-9a-z]/i.test(form));
+}
+
+// True when the final answer is only the question (or a given fact) written again.
+function finalAnswerEchoesProblem(problemText, finalAnswer, given = []) {
+  const answers = answerForms(finalAnswer);
+  if (answers.length === 0) return false;
+  const sources = [problemText, ...(Array.isArray(given) ? given : [])];
+  return sources.some((source) => {
+    const form = bareMaths(source);
+    if (!form) return false;
+    return answers.some((answer) => answer === form);
+  });
+}
+
 function resolveChoiceAnswers(acceptedAnswers, choices) {
   const resolved = [];
   for (const answer of acceptedAnswers) {
@@ -217,4 +263,5 @@ module.exports = {
   normalizePlan,
   toPublicPlan,
   resolveChoiceAnswers,
+  finalAnswerEchoesProblem,
 };

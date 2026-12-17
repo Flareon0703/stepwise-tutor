@@ -28,6 +28,20 @@ test('user prompt sends the chosen UK level and falls back to GCSE', () => {
   assert.match(buildUserPrompt({ subject: 'maths', text: 'Solve 2x = 6' }), /Learner level: UK GCSE \/ National 5/);
 });
 
+test('prompts stop the AI repeating the question as the final answer', () => {
+  const system = buildSystemPrompt();
+  assert.match(system, /finalAnswer must be the result after doing the work/);
+  assert.match(system, /Never use the original question/);
+  assert.match(system, /already in the form it asks for/);
+  assert.match(system, /Every step must make real progress/);
+
+  const echo = buildUserPrompt({ subject: 'maths', level: 'gcse', text: 'factorise (x+2)(x-2)' }, 'echo');
+  assert.match(echo, /finalAnswer repeated the original problem/);
+  assert.match(echo, /already factorised/);
+  const format = buildUserPrompt({ subject: 'maths', level: 'gcse', text: 'Solve 2x = 6' }, 'format');
+  assert.match(format, /not valid JSON/);
+});
+
 test('system prompt sets UK spelling, levels and conventions', () => {
   const prompt = buildSystemPrompt();
   assert.match(prompt, /learner is in the UK/);

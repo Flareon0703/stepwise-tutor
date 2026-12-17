@@ -5,6 +5,7 @@ import type {
   GenerateResult,
   PublicSettings,
   SettingsInput,
+  UpdateState,
 } from './types';
 
 interface StepWiseApi {
@@ -17,6 +18,10 @@ interface StepWiseApi {
   revealStep(input: { planId: string; stepIndex: number }): Promise<{ explanation: string }>;
   finish(planId: string): Promise<FinalResult>;
   discard(planId: string): Promise<{ discarded: boolean }>;
+  getUpdateState(): Promise<UpdateState>;
+  checkForUpdates(): Promise<UpdateState>;
+  installUpdate(): Promise<{ installing: boolean }>;
+  onUpdateState(callback: (state: UpdateState) => void): () => void;
 }
 
 declare global {

@@ -3,7 +3,13 @@
 const crypto = require('node:crypto');
 const { callModel, getPreset, parseImage } = require('./providers.cjs');
 const { LEVEL_LABELS, DEFAULT_LEVEL, buildSystemPrompt, buildUserPrompt } = require('./prompts.cjs');
-const { PlanFormatError, extractJson, normalizePlan, toPublicPlan } = require('./plan.cjs');
+const {
+  PlanFormatError,
+  extractJson,
+  normalizePlan,
+  toPublicPlan,
+  finalAnswerEchoesProblem,
+} = require('./plan.cjs');
 const { checkAnswer } = require('./grader.cjs');
 
 const SUBJECTS = new Set(['maths', 'physics', 'chemistry', 'science']);
@@ -12,6 +18,8 @@ const SESSION_TTL_MS = 2 * 60 * 60 * 1000;
 const MAX_SESSIONS = 30;
 const UNUSABLE_PLAN_MESSAGE =
   'The model returned an unusable plan. Try again, or choose a stronger vision model in Settings.';
+const ECHOED_ANSWER_MESSAGE =
+  'The AI repeated the question as the final answer, so these steps were not shown. Try again, or reword the problem.';
 
 function validateGenerateInput(input) {
   if (!input || typeof input !== 'object') throw new Error('Add a problem first.');
@@ -71,6 +79,7 @@ class TutorService {
     const config = this.store.getRuntimeConfig();
     const system = buildSystemPrompt();
 
+    let retry = '';
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const rawText = await this.callModelImpl({
         presetId: config.presetId,
@@ -78,7 +87,7 @@ class TutorService {
         model: config.model,
         apiKey: config.apiKey,
         system,
-        userText: buildUserPrompt(clean, attempt),
+        userText: buildUserPrompt(clean, retry),
         image: clean.image,
         jsonMode: true,
       });
@@ -87,13 +96,25 @@ class TutorService {
       try {
         result = normalizePlan(extractJson(rawText));
       } catch (error) {
-        if (error instanceof PlanFormatError && attempt === 0) continue;
+        if (error instanceof PlanFormatError && attempt === 0) {
+          retry = 'format';
+          continue;
+        }
         if (error instanceof PlanFormatError) throw new Error(UNUSABLE_PLAN_MESSAGE);
         throw error;
       }
 
       if (result.status === 'unsupported') {
         return { status: 'unsupported', reason: result.reason };
+      }
+
+      // Reject a plan whose "final answer" is just the question written again.
+      if (finalAnswerEchoesProblem(clean.text, result.plan.finalAnswer, result.plan.given)) {
+        if (attempt === 0) {
+          retry = 'echo';
+          continue;
+        }
+        throw new Error(ECHOED_ANSWER_MESSAGE);
       }
 
       this.pruneSessions();
@@ -178,4 +199,4 @@ class TutorService {
   }
 }
 
-module.exports = { TutorService, validateGenerateInput, UNUSABLE_PLAN_MESSAGE };
+module.exports = { TutorService, validateGenerateInput, UNUSABLE_PLAN_MESSAGE, ECHOED_ANSWER_MESSAGE };

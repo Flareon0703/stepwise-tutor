@@ -89,3 +89,22 @@ export interface SettingsInput {
   model: string;
   apiKey?: string;
 }
+
+export type UpdateStatus =
+  | 'idle'
+  | 'disabled'
+  | 'checking'
+  | 'available'
+  | 'downloading'
+  | 'downloaded'
+  | 'up-to-date'
+  | 'error';
+
+export interface UpdateState {
+  status: UpdateStatus;
+  currentVersion: string;
+  version?: string;
+  percent?: number;
+  message?: string;
+  reason?: 'dev' | 'portable' | 'unavailable';
+}

@@ -3,12 +3,14 @@ import { HomeScreen, type GenerateOutcome } from './components/HomeScreen';
 import { BrandMark, IconGear } from './components/Icons';
 import { SettingsModal } from './components/SettingsModal';
 import { SolvingScreen } from './components/SolvingScreen';
+import { UpdateBanner } from './components/UpdateBanner';
 import { errorMessage } from './lib/errors';
 import type {
   GenerateInput,
   ProblemSource,
   PublicPlan,
   PublicSettings,
+  UpdateState,
 } from './types';
 
 function shortModel(model: string): string {
@@ -22,6 +24,8 @@ export default function App() {
   const [plan, setPlan] = useState<PublicPlan | null>(null);
   const [source, setSource] = useState<ProblemSource | null>(null);
   const [toast, setToast] = useState('');
+  const [updateState, setUpdateState] = useState<UpdateState | null>(null);
+  const [dismissedUpdate, setDismissedUpdate] = useState('');
 
   const loadSettings = useCallback(async () => {
     setLoadError('');
@@ -41,6 +45,21 @@ export default function App() {
     const timer = window.setTimeout(() => setToast(''), 3200);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    let active = true;
+    window.stepwise
+      .getUpdateState()
+      .then((state) => {
+        if (active) setUpdateState(state);
+      })
+      .catch(() => undefined);
+    const unsubscribe = window.stepwise.onUpdateState((state) => setUpdateState(state));
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
 
   const handleGenerate = useCallback(async (input: GenerateInput): Promise<GenerateOutcome> => {
     try {
@@ -70,6 +89,28 @@ export default function App() {
     setPlan(null);
     setSource(null);
   }, [plan]);
+
+  const checkForUpdates = useCallback(async () => {
+    try {
+      setUpdateState(await window.stepwise.checkForUpdates());
+    } catch (error) {
+      setToast(errorMessage(error));
+    }
+  }, []);
+
+  const installUpdate = useCallback(async () => {
+    try {
+      await window.stepwise.installUpdate();
+    } catch (error) {
+      setToast(errorMessage(error));
+    }
+  }, []);
+
+  const showUpdateBanner =
+    updateState !== null &&
+    (updateState.status === 'available' ||
+      updateState.status === 'downloading' ||
+      (updateState.status === 'downloaded' && updateState.version !== dismissedUpdate));
 
   const activePreset = settings?.presets.find((preset) => preset.id === settings.provider);
   const statusText = settings
@@ -110,6 +151,14 @@ export default function App() {
         </div>
       </header>
 
+      {showUpdateBanner && updateState && (
+        <UpdateBanner
+          state={updateState}
+          onInstall={() => void installUpdate()}
+          onDismiss={() => setDismissedUpdate(updateState.version || '')}
+        />
+      )}
+
       <main className="app-main">
         {loadError ? (
           <div className="center-state">
@@ -147,6 +196,9 @@ export default function App() {
       {settingsOpen && settings && (
         <SettingsModal
           settings={settings}
+          updateState={updateState}
+          onCheckUpdates={() => void checkForUpdates()}
+          onInstallUpdate={() => void installUpdate()}
           onClose={() => setSettingsOpen(false)}
           onSettingsChange={setSettings}
           onSaved={(next) => {

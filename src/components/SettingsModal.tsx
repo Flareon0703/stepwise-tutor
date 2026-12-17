@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { errorMessage } from '../lib/errors';
-import type { PublicSettings } from '../types';
+import type { PublicSettings, UpdateState } from '../types';
+import { UpdatesPanel } from './UpdatesPanel';
 import {
   IconAlert,
   IconCheck,
@@ -15,6 +16,9 @@ import {
 
 interface SettingsModalProps {
   settings: PublicSettings;
+  updateState: UpdateState | null;
+  onCheckUpdates: () => void;
+  onInstallUpdate: () => void;
   onClose: () => void;
   onSettingsChange: (settings: PublicSettings) => void;
   onSaved: (settings: PublicSettings) => void;
@@ -25,7 +29,15 @@ interface Banner {
   message: string;
 }
 
-export function SettingsModal({ settings, onClose, onSettingsChange, onSaved }: SettingsModalProps) {
+export function SettingsModal({
+  settings,
+  updateState,
+  onCheckUpdates,
+  onInstallUpdate,
+  onClose,
+  onSettingsChange,
+  onSaved,
+}: SettingsModalProps) {
   const initialPreset = settings.presets.find((preset) => preset.id === settings.provider) ?? settings.presets[0];
   const initialConfig = settings.configs[initialPreset.id];
 
@@ -300,6 +312,13 @@ export function SettingsModal({ settings, onClose, onSettingsChange, onSaved }: 
               the provider you choose.
             </p>
           </div>
+
+          <UpdatesPanel
+            version={settings.version}
+            state={updateState}
+            onCheck={onCheckUpdates}
+            onInstall={onInstallUpdate}
+          />
 
           </div>
 
